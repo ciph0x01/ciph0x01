@@ -1,93 +1,101 @@
 #!/usr/bin/env python3
-"""Build a GitHub contribution heatmap SVG from the authenticated user's calendar."""
-import datetime as dt
-import json
-import os
-import urllib.request
-from pathlib import Path
+"""Generate a contribution heatmap from GitHub's public profile calendar.
 
-TOKEN = os.environ["GH_ACTIVITY_TOKEN"]
+No API token is used. Only the anonymized contribution counts exposed on the
+public profile are read; private repository names and activity are never fetched.
+"""
+import datetime as dt
+from html.parser import HTMLParser
+import os
+from pathlib import Path
+import urllib.error
+import urllib.request
+
 LOGIN = os.environ.get("GITHUB_LOGIN", "ciph0x01")
 OUT = Path("assets/github-activity.svg")
-
-today = dt.date.today()
+today = dt.datetime.now(dt.timezone.utc).date()
 start = today - dt.timedelta(days=364)
-query = """
-query($login: String!, $from: DateTime!, $to: DateTime!) {
-  user(login: $login) {
-    contributionsCollection(from: $from, to: $to) {
-      contributionCalendar {
-        totalContributions
-        weeks {
-          contributionDays {
-            date
-            contributionCount
-            weekday
-          }
-        }
-      }
-    }
-  }
-}
-"""
-payload = {
-    "query": query,
-    "variables": {
-        "login": LOGIN,
-        "from": f"{start.isoformat()}T00:00:00Z",
-        "to": f"{today.isoformat()}T23:59:59Z",
-    },
-}
+
+
+class ContributionParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.days = {}
+
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() != "rect":
+            return
+        item = dict(attrs)
+        date_text = item.get("data-date")
+        count_text = item.get("data-count")
+        if not date_text or count_text is None:
+            return
+        try:
+            day = dt.date.fromisoformat(date_text)
+            count = int(count_text)
+        except (TypeError, ValueError):
+            return
+        self.days[day] = max(0, count)
+
+
+url = (
+    f"https://github.com/users/{LOGIN}/contributions"
+    f"?from={start.isoformat()}&to={today.isoformat()}"
+)
 request = urllib.request.Request(
-    "https://api.github.com/graphql",
-    data=json.dumps(payload).encode(),
+    url,
     headers={
-        "Authorization": f"Bearer {TOKEN}",
-        "Content-Type": "application/json",
-        "User-Agent": "github-profile-activity-graph",
+        "User-Agent": "Mozilla/5.0 (compatible; profile-activity-graph/1.0)",
+        "Accept": "text/html",
     },
 )
-with urllib.request.urlopen(request, timeout=30) as response:
-    result = json.load(response)
+try:
+    with urllib.request.urlopen(request, timeout=30) as response:
+        html = response.read().decode("utf-8", errors="replace")
+except (urllib.error.URLError, TimeoutError) as exc:
+    raise SystemExit(f"Could not retrieve the public GitHub contribution calendar: {exc}")
 
-if result.get("errors"):
-    raise RuntimeError("GitHub GraphQL error: " + json.dumps(result["errors"]))
-user = result.get("data", {}).get("user")
-if not user:
-    raise RuntimeError(f"GitHub user {LOGIN!r} was not returned")
+parser = ContributionParser()
+parser.feed(html)
+if not parser.days:
+    raise SystemExit(
+        "GitHub's public contribution calendar did not contain the expected "
+        "data-date/data-count elements; refusing to publish an empty graph."
+    )
 
-calendar = user["contributionsCollection"]["contributionCalendar"]
-days = [
-    day
-    for week in calendar["weeks"]
-    for day in week["contributionDays"]
-]
-counts = {dt.date.fromisoformat(day["date"]): day["contributionCount"] for day in days}
+# Lay out complete Sunday-to-Saturday columns around the requested 365-day range.
+first_sunday = start - dt.timedelta(days=(start.weekday() + 1) % 7)
+last_saturday = today + dt.timedelta(days=(5 - today.weekday()) % 7 + 1)
+weeks = []
+cursor = first_sunday
+while cursor <= last_saturday:
+    weeks.append([cursor + dt.timedelta(days=i) for i in range(7)])
+    cursor += dt.timedelta(days=7)
 
-# GitHub-style streak semantics: if today is empty, a streak may continue from yesterday.
-current = 0
+counts = {day: parser.days.get(day, 0) for week in weeks for day in week}
+total = sum(parser.days.values())
+
+current_streak = 0
 cursor = today if counts.get(today, 0) else today - dt.timedelta(days=1)
 while counts.get(cursor, 0) > 0:
-    current += 1
+    current_streak += 1
     cursor -= dt.timedelta(days=1)
 
-longest = 0
+longest_streak = 0
 run = 0
 for day in sorted(counts):
     if counts[day] > 0:
         run += 1
-        longest = max(longest, run)
+        longest_streak = max(longest_streak, run)
     else:
         run = 0
 
-weeks = calendar["weeks"]
-cell = 11
-gap = 3
-left = 38
-top = 34
+cell, gap = 11, 3
+left, top = 38, 34
 width = left + len(weeks) * (cell + gap) + 10
 height = top + 7 * (cell + gap) + 36
 palette = ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"]
+
 
 def level(value):
     if value <= 0:
@@ -100,37 +108,43 @@ def level(value):
         return 3
     return 4
 
+
 parts = [
-    f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="GitHub contribution activity for {LOGIN} over the last year">',
+    f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="Public GitHub contribution activity for {LOGIN} over the last year">',
     '<rect width="100%" height="100%" rx="10" fill="#0d1117"/>',
     f'<text x="{left}" y="19" fill="#e6edf3" font-family="Arial, sans-serif" font-size="12" font-weight="600">{LOGIN} · CONTRIBUTION ACTIVITY</text>',
 ]
 for label, weekday in [("Mon", 1), ("Wed", 3), ("Fri", 5)]:
     y = top + weekday * (cell + gap) + 9
-    parts.append(f'<text x="3" y="{y}" fill="#8b949e" font-family="Arial, sans-serif" font-size="9">{label}</text>')
+    parts.append(
+        f'<text x="3" y="{y}" fill="#8b949e" font-family="Arial, sans-serif" font-size="9">{label}</text>'
+    )
 
 for x, week in enumerate(weeks):
-    for day in week["contributionDays"]:
-        date = dt.date.fromisoformat(day["date"])
-        weekday = date.weekday()
-        value = day["contributionCount"]
+    for day in week:
+        value = counts.get(day, 0)
+        y_pos = top + day.weekday() * (cell + gap)
         x_pos = left + x * (cell + gap)
-        y_pos = top + weekday * (cell + gap)
-        fill = palette[level(value)]
+        # Keep cells outside the requested 365-day window visually empty.
+        in_range = start <= day <= today
+        fill = palette[level(value)] if in_range else "#0d1117"
         parts.append(
             f'<rect x="{x_pos}" y="{y_pos}" width="{cell}" height="{cell}" rx="2" fill="{fill}">'
-            f'<title>{date.isoformat()}: {value} contributions</title></rect>'
+            f'<title>{day.isoformat()}: {value if in_range else 0} contributions</title></rect>'
         )
 
 stats_y = top + 7 * (cell + gap) + 21
-total = calendar["totalContributions"]
 parts.append(
     f'<text x="{left}" y="{stats_y}" fill="#e6edf3" font-family="Arial, sans-serif" font-size="11">'
-    f'<tspan font-weight="700">{total:,}</tspan><tspan fill="#8b949e"> contributions in the last year</tspan>'
-    f'<tspan dx="18" font-weight="700">{current}</tspan><tspan fill="#8b949e"> day current streak</tspan>'
-    f'<tspan dx="18" font-weight="700">{longest}</tspan><tspan fill="#8b949e"> day longest streak</tspan></text>'
+    f'<tspan font-weight="700">{total:,}</tspan><tspan fill="#8b949e"> public contributions in the last year</tspan>'
+    f'<tspan dx="18" font-weight="700">{current_streak}</tspan><tspan fill="#8b949e"> day current streak</tspan>'
+    f'<tspan dx="18" font-weight="700">{longest_streak}</tspan><tspan fill="#8b949e"> day longest streak</tspan></text>'
 )
-parts.append('</svg>')
+parts.append("</svg>")
+
 OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_text("\n".join(parts), encoding="utf-8")
-print(f"Wrote {OUT} ({total} contributions, current streak {current}, longest streak {longest})")
+print(
+    f"Wrote {OUT}: {total} public contributions; "
+    f"current streak {current_streak}; longest streak {longest_streak}"
+)
