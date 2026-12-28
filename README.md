@@ -1,48 +1,31 @@
 # Ambadi MP
 
-**Senior Security Engineer | Product Security | Application Security | Cloud Security**
+**Senior Security Engineer · Product Security · Application Security**
 
-I work on security engineering, with a focus on securing software, applications, cloud environments, and the infrastructure that supports them.
+I build and improve security controls across the software lifecycle, from design and code to cloud infrastructure and production workloads. My work combines security architecture, hands-on technical assessment, and remediation engineering, with an emphasis on finding weaknesses that matter and making the fixes practical for engineering teams.
 
-My experience spans application security, security architecture, threat modeling, secure code review, vulnerability management, cloud security, and offensive security. I am particularly interested in understanding security weaknesses at the design and implementation level and developing practical solutions that address them.
+I approach security as an engineering discipline: understand trust boundaries, validate how systems behave under adversarial conditions, and design controls that hold up in production. I’m currently deepening my work in AI and agentic system security, alongside software supply chain security.
 
-My current areas of interest include AI security, agentic system security, LLM security, software supply chain security, and security automation.
+## Engineering Focus
 
-I value engineering depth, sound security design, and solutions that work in real-world production environments.
-
----
-
-## Technical Interests
-
-- Product and Application Security
-- Security Architecture and Threat Modeling
-- Secure Code Review and Application Security Testing
-- Cloud and Infrastructure Security
-- Vulnerability Research and Management
-- Offensive Security and Adversarial Testing
-- AI and Agentic System Security
-- Software Supply Chain Security
-- Security Engineering and Automation
-
----
+- **Product security:** Threat modeling, architecture reviews, secure code review, application security testing, and vulnerability management.
+- **Cloud and infrastructure security:** Cloud workload risk, configuration and exposure management, infrastructure hardening, and remediation.
+- **Adversarial security:** Offensive testing, vulnerability research, and validation of security assumptions.
+- **AI and software supply chain security:** LLM and agentic system security, MCP security, and risks across build and dependency ecosystems.
 
 ## Publications
 
-Author of three cybersecurity publications under the **Cyber Secrets** series:
+I’ve authored three cybersecurity books in the **Cyber Secrets** series:
 
 - [Web App Hacking: Carnage & Pwnage](https://www.amazon.in/gp/product/B098KJYZTP/)
 - [The 8 Layers of the OSI Cake: A Forensic Taste of Each Layer](https://www.amazon.in/gp/product/B08C4KH4N1/)
 - [Launching Exploits: One Small Vulnerability for a Company, One Giant Heap for Port Bind](https://www.amazon.in/gp/product/B08HXCDWDK/)
-
----
 
 ## GitHub Activity
 
 <p align="center">
   <img src="./assets/github-activity.svg" alt="GitHub contribution activity for ciph0x01" width="100%" />
 </p>
-
----
 
 ## Connect
 
