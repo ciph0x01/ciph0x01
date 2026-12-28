@@ -7,6 +7,7 @@ public profile are read; private repository names and activity are never fetched
 import datetime as dt
 from html.parser import HTMLParser
 import os
+import re
 from pathlib import Path
 import urllib.error
 import urllib.request
@@ -21,13 +22,22 @@ class ContributionParser(HTMLParser):
     def __init__(self):
         super().__init__()
         self.days = {}
+        self.cell_count = None
 
     def handle_starttag(self, tag, attrs):
-        if tag.lower() != "rect":
-            return
         item = dict(attrs)
+        tag = tag.lower()
+        if tag == "td":
+            label = item.get("aria-label", "")
+            match = re.search(r"(\\d[\\d,]*)\\s+contributions?", label)
+            self.cell_count = int(match.group(1).replace(",", "")) if match else None
+            return
+        if tag != "rect":
+            return
         date_text = item.get("data-date")
         count_text = item.get("data-count")
+        if count_text is None:
+            count_text = self.cell_count
         if not date_text or count_text is None:
             return
         try:
@@ -36,6 +46,10 @@ class ContributionParser(HTMLParser):
         except (TypeError, ValueError):
             return
         self.days[day] = max(0, count)
+
+    def handle_endtag(self, tag):
+        if tag.lower() == "td":
+            self.cell_count = None
 
 
 url = (
