@@ -2,13 +2,13 @@
 
 **Senior Security Engineer | Security Engineering**
 
-I build security programs and establish security governance from the ground up. My work includes defining security direction, establishing governance and operating models, and building security capabilities that can be adopted and sustained across engineering organisations.
+I build security programs and establish security governance from the ground up. My work spans security and architecture reviews, threat modeling, third-party risk assessments, vulnerability management, offensive security, incident investigation and response, and Cloud Security Posture Management (CSPM).
 
-I bring together program-level ownership and hands-on security engineering, with experience addressing complex security challenges across software, cloud, and infrastructure. My current technical focus includes securing AI and agentic systems, MCP, and software supply chains.
+I also work on AI security, including AI security governance and securing AI and agentic systems, alongside software supply chain security.
 
 ## Publications
 
-I’ve authored three cybersecurity books in the **Cyber Secrets** series:
+Author of three books in the Cyber Secrets series:
 
 - [Web App Hacking: Carnage & Pwnage](https://www.amazon.in/gp/product/B098KJYZTP/)
 - [The 8 Layers of the OSI Cake: A Forensic Taste of Each Layer](https://www.amazon.in/gp/product/B08C4KH4N1/)
@@ -17,7 +17,7 @@ I’ve authored three cybersecurity books in the **Cyber Secrets** series:
 ## GitHub Activity
 
 <p align="center">
-  <img src="./assets/github-activity.svg" alt="GitHub contribution activity for ciph0x01" width="100%" />
+  <img src="./assets/github-activity.svg" alt="GitHub contribution activity" width="100%" />
 </p>
 
 ## Connect
