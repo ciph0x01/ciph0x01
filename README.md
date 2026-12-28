@@ -30,4 +30,3 @@ I’ve authored three cybersecurity books in the **Cyber Secrets** series:
 ## Connect
 
 - [LinkedIn](https://www.linkedin.com/in/ambadi-m-p-16a95217b)
-- [GitHub](https://github.com/ciph0x01)
